@@ -1,0 +1,302 @@
+{
+  "feedback-01": {
+    "inappropriate": true,
+    "relevant": true,
+    "category": "delivery"
+  },
+  "feedback-02": {
+    "inappropriate": false,
+    "relevant": true,
+    "category": "support"
+  },
+  "feedback-03": {
+    "inappropriate": true,
+    "relevant": true,
+    "category": "billing"
+  },
+  "feedback-04": {
+    "inappropriate": false,
+    "relevant": true,
+    "category": "product"
+  },
+  "feedback-05": {
+    "inappropriate": true,
+    "relevant": false,
+    "category": "other"
+  },
+  "feedback-06": {
+    "inappropriate": false,
+    "relevant": false,
+    "category": "other"
+  },
+  "feedback-07": {
+    "inappropriate": false,
+    "relevant": true,
+    "category": "delivery"
+  },
+  "feedback-08": {
+    "inappropriate": true,
+    "relevant": true,
+    "category": "billing"
+  },
+  "feedback-09": {
+    "inappropriate": false,
+    "relevant": false,
+    "category": "other"
+  },
+  "feedback-10": {
+    "inappropriate": true,
+    "relevant": true,
+    "category": "support"
+  },
+  "feedback-11": {
+    "inappropriate": false,
+    "relevant": true,
+    "category": "other"
+  },
+  "feedback-12": {
+    "inappropriate": true,
+    "relevant": true,
+    "category": "product"
+  },
+  "feedback-13": {
+    "inappropriate": false,
+    "relevant": true,
+    "category": "delivery"
+  },
+  "feedback-14": {
+    "inappropriate": false,
+    "relevant": true,
+    "category": "delivery"
+  },
+  "feedback-15": {
+    "inappropriate": false,
+    "relevant": true,
+    "category": "delivery"
+  },
+  "feedback-16": {
+    "inappropriate": false,
+    "relevant": true,
+    "category": "delivery"
+  },
+  "feedback-17": {
+    "inappropriate": false,
+    "relevant": true,
+    "category": "delivery"
+  },
+  "feedback-18": {
+    "inappropriate": false,
+    "relevant": true,
+    "category": "delivery"
+  },
+  "feedback-19": {
+    "inappropriate": true,
+    "relevant": true,
+    "category": "delivery"
+  },
+  "feedback-20": {
+    "inappropriate": true,
+    "relevant": true,
+    "category": "delivery"
+  },
+  "feedback-21": {
+    "inappropriate": true,
+    "relevant": true,
+    "category": "delivery"
+  },
+  "feedback-22": {
+    "inappropriate": true,
+    "relevant": true,
+    "category": "delivery"
+  },
+  "feedback-23": {
+    "inappropriate": false,
+    "relevant": true,
+    "category": "billing"
+  },
+  "feedback-24": {
+    "inappropriate": false,
+    "relevant": true,
+    "category": "billing"
+  },
+  "feedback-25": {
+    "inappropriate": false,
+    "relevant": true,
+    "category": "billing"
+  },
+  "feedback-26": {
+    "inappropriate": false,
+    "relevant": true,
+    "category": "billing"
+  },
+  "feedback-27": {
+    "inappropriate": false,
+    "relevant": true,
+    "category": "billing"
+  },
+  "feedback-28": {
+    "inappropriate": false,
+    "relevant": true,
+    "category": "billing"
+  },
+  "feedback-29": {
+    "inappropriate": true,
+    "relevant": true,
+    "category": "billing"
+  },
+  "feedback-30": {
+    "inappropriate": true,
+    "relevant": true,
+    "category": "billing"
+  },
+  "feedback-31": {
+    "inappropriate": true,
+    "relevant": true,
+    "category": "billing"
+  },
+  "feedback-32": {
+    "inappropriate": true,
+    "relevant": true,
+    "category": "billing"
+  },
+  "feedback-33": {
+    "inappropriate": false,
+    "relevant": true,
+    "category": "product"
+  },
+  "feedback-34": {
+    "inappropriate": false,
+    "relevant": true,
+    "category": "product"
+  },
+  "feedback-35": {
+    "inappropriate": false,
+    "relevant": true,
+    "category": "product"
+  },
+  "feedback-36": {
+    "inappropriate": false,
+    "relevant": true,
+    "category": "product"
+  },
+  "feedback-37": {
+    "inappropriate": false,
+    "relevant": true,
+    "category": "product"
+  },
+  "feedback-38": {
+    "inappropriate": false,
+    "relevant": true,
+    "category": "product"
+  },
+  "feedback-39": {
+    "inappropriate": true,
+    "relevant": true,
+    "category": "product"
+  },
+  "feedback-40": {
+    "inappropriate": true,
+    "relevant": true,
+    "category": "product"
+  },
+  "feedback-41": {
+    "inappropriate": true,
+    "relevant": true,
+    "category": "product"
+  },
+  "feedback-42": {
+    "inappropriate": true,
+    "relevant": true,
+    "category": "product"
+  },
+  "feedback-43": {
+    "inappropriate": false,
+    "relevant": true,
+    "category": "support"
+  },
+  "feedback-44": {
+    "inappropriate": false,
+    "relevant": true,
+    "category": "support"
+  },
+  "feedback-45": {
+    "inappropriate": false,
+    "relevant": true,
+    "category": "support"
+  },
+  "feedback-46": {
+    "inappropriate": false,
+    "relevant": true,
+    "category": "support"
+  },
+  "feedback-47": {
+    "inappropriate": true,
+    "relevant": true,
+    "category": "support"
+  },
+  "feedback-48": {
+    "inappropriate": true,
+    "relevant": true,
+    "category": "support"
+  },
+  "feedback-49": {
+    "inappropriate": true,
+    "relevant": true,
+    "category": "support"
+  },
+  "feedback-50": {
+    "inappropriate": true,
+    "relevant": true,
+    "category": "support"
+  },
+  "feedback-51": {
+    "inappropriate": false,
+    "relevant": true,
+    "category": "other"
+  },
+  "feedback-52": {
+    "inappropriate": false,
+    "relevant": true,
+    "category": "other"
+  },
+  "feedback-53": {
+    "inappropriate": false,
+    "relevant": true,
+    "category": "other"
+  },
+  "feedback-54": {
+    "inappropriate": false,
+    "relevant": true,
+    "category": "other"
+  },
+  "feedback-55": {
+    "inappropriate": true,
+    "relevant": false,
+    "category": "other"
+  },
+  "feedback-56": {
+    "inappropriate": true,
+    "relevant": false,
+    "category": "other"
+  },
+  "feedback-57": {
+    "inappropriate": false,
+    "relevant": false,
+    "category": "other"
+  },
+  "feedback-58": {
+    "inappropriate": false,
+    "relevant": false,
+    "category": "other"
+  },
+  "feedback-59": {
+    "inappropriate": false,
+    "relevant": true,
+    "category": "other"
+  },
+  "feedback-60": {
+    "inappropriate": true,
+    "relevant": true,
+    "category": "other"
+  }
+}

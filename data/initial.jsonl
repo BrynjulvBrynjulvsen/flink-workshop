@@ -1,0 +1,5 @@
+{"order_id": "o-1", "region": "Oslo", "status": "PAID", "amount": 120, "event_time": "2026-01-01T12:00:02.000"}
+{"order_id": "o-2", "region": "Bergen", "status": "PAID", "amount": 80, "event_time": "2026-01-01T12:00:04.000"}
+{"order_id": "o-3", "region": "Oslo", "status": "PAID", "amount": 50, "event_time": "2026-01-01T12:00:08.000"}
+{"order_id": "o-4", "region": "Oslo", "status": "PAID", "amount": 30, "event_time": "2026-01-01T12:00:06.000"}
+{"order_id": "o-5", "region": "Bergen", "status": "CANCELLED", "amount": 999, "event_time": "2026-01-01T12:00:07.000"}

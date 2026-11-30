@@ -1,0 +1,14 @@
+{
+  "feedback-01": {"inappropriate": true, "relevant": true, "category": "delivery"},
+  "feedback-02": {"inappropriate": false, "relevant": true, "category": "support"},
+  "feedback-03": {"inappropriate": true, "relevant": true, "category": "billing"},
+  "feedback-04": {"inappropriate": false, "relevant": true, "category": "product"},
+  "feedback-05": {"inappropriate": true, "relevant": false, "category": "other"},
+  "feedback-06": {"inappropriate": false, "relevant": false, "category": "other"},
+  "feedback-07": {"inappropriate": false, "relevant": true, "category": "delivery"},
+  "feedback-08": {"inappropriate": true, "relevant": true, "category": "billing"},
+  "feedback-09": {"inappropriate": false, "relevant": false, "category": "other"},
+  "feedback-10": {"inappropriate": true, "relevant": true, "category": "support"},
+  "feedback-11": {"inappropriate": false, "relevant": true, "category": "other"},
+  "feedback-12": {"inappropriate": true, "relevant": true, "category": "product"}
+}

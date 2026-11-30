@@ -1,0 +1,137 @@
+name: flink-workshop
+x-flink: &flink
+  image: flink-workshop-runtime:1.20.3
+  build: ./docker/flink
+  environment:
+    FLINK_PROPERTIES: |
+      jobmanager.rpc.address: jobmanager
+      rest.address: jobmanager
+      rest.bind-address: 0.0.0.0
+      execution.target: remote
+      taskmanager.numberOfTaskSlots: 4
+      parallelism.default: 1
+      jobmanager.memory.process.size: 1024m
+      taskmanager.memory.process.size: 1536m
+      state.checkpoints.dir: file:///opt/flink/checkpoints
+      execution.checkpointing.interval: 5s
+      restart-strategy.type: fixed-delay
+      restart-strategy.fixed-delay.attempts: 10
+      restart-strategy.fixed-delay.delay: 3s
+  volumes:
+    - checkpoints:/opt/flink/checkpoints
+    - ./sql:/workspace/sql:ro
+services:
+  kafka:
+    image: confluentinc/cp-kafka:7.8.6
+    environment:
+      CLUSTER_ID: a2ZsaW5rd29ya3Nob3AxMjM
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: INTERNAL://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: 'false'
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: [CMD, kafka-topics, --bootstrap-server, localhost:9092, --list]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+  init-topics:
+    image: confluentinc/cp-kafka:7.8.6
+    depends_on:
+      kafka: {condition: service_healthy}
+    volumes:
+      - ./scripts/init-topics.sh:/init-topics.sh:ro
+    entrypoint: [bash, /init-topics.sh]
+  checkpoint-permissions:
+    image: flink-workshop-runtime:1.20.3
+    build: ./docker/flink
+    user: root
+    entrypoint: [sh, -c, 'chown flink:flink /opt/flink/checkpoints']
+    volumes:
+      - checkpoints:/opt/flink/checkpoints
+  jobmanager:
+    <<: *flink
+    command: jobmanager
+    ports:
+      - '127.0.0.1:${FLINK_UI_PORT:-18082}:8081'
+    depends_on:
+      checkpoint-permissions: {condition: service_completed_successfully}
+      init-topics: {condition: service_completed_successfully}
+    healthcheck:
+      test: [CMD-SHELL, 'wget -qO- http://localhost:8081/overview >/dev/null']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  taskmanager:
+    <<: *flink
+    command: taskmanager
+    healthcheck:
+      test: [CMD-SHELL, 'wget -qO- http://jobmanager:8081/taskmanagers | grep -q "id"']
+      interval: 2s
+      timeout: 5s
+      retries: 45
+    depends_on:
+      jobmanager: {condition: service_healthy}
+  sql-client:
+    <<: *flink
+    profiles: [tools]
+    entrypoint: [/opt/flink/bin/sql-client.sh]
+    depends_on:
+      jobmanager: {condition: service_healthy}
+    stdin_open: true
+    tty: true
+  sql-gateway:
+    <<: *flink
+    entrypoint: [/opt/flink/bin/sql-gateway.sh]
+    command: [start-foreground, -Dsql-gateway.endpoint.rest.address=0.0.0.0]
+    depends_on:
+      jobmanager: {condition: service_healthy}
+    healthcheck:
+      test: [CMD-SHELL, 'wget -qO- http://localhost:8083/v2/info >/dev/null']
+      interval: 3s
+      timeout: 5s
+      retries: 30
+  demo-api:
+    build:
+      context: .
+      dockerfile: docker/demo-api/Dockerfile
+    environment:
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-flink-feedback:v1}
+    volumes:
+      - ./sql:/workspace/sql:ro
+      - ./data:/workspace/data:ro
+      - ./models:/workspace/models:ro
+      - ./flink-ai:/workspace/flink-ai:ro
+    depends_on:
+      sql-gateway: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+  slides:
+    image: nginx:1.28.0-alpine
+    ports:
+      - '127.0.0.1:${SLIDES_PORT:-18088}:80'
+    volumes:
+      - ./slides:/usr/share/nginx/html:ro
+      - ./sql:/usr/share/nginx/html/sql:ro
+      - ./docs:/usr/share/nginx/html/docs:ro
+      - ./docker/slides/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      demo-api: {condition: service_healthy}
+      jobmanager: {condition: service_healthy}
+volumes:
+  kafka-data:
+  checkpoints:

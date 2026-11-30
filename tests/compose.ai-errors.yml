@@ -1,0 +1,6 @@
+services:
+  inference-fixture:
+    image: python:3.11-slim
+    command: [python, /tests/inference_fixture.py]
+    volumes:
+      - ./tests/inference_fixture.py:/tests/inference_fixture.py:ro

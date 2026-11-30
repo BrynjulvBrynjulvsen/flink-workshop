@@ -1,0 +1,12 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "reason": {"type": "string"},
+    "relevant": {"type": "boolean"},
+    "inappropriate": {"type": "boolean"},
+    "category": {"type": "string", "enum": ["delivery", "billing", "product", "support", "other"]},
+    "sanitized_text": {"type": ["string", "null"]}
+  },
+  "required": ["inappropriate", "relevant", "category", "sanitized_text", "reason"]
+}
