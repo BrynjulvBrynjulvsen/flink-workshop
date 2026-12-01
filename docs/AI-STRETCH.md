@@ -1,6 +1,6 @@
 # Stretch exercise: preserve feedback, remove abuse
 
-Implemented 2026-11-30. The local model, real Flink async inference job, shuffled
+Implemented 2026-11-30. The local model, Flink 2.3 SQL inference and Java comparison jobs, shuffled
 comment source, SQL exercise and live deck use this standalone workshop cluster.
 Model disagreements remain visible rather than being silently corrected.
 
@@ -10,7 +10,8 @@ Model disagreements remain visible rather than being silently corrected.
 2. Build/start the workshop with `./scripts/up.sh`. The Java artifact builds in Docker;
    no host JDK or Maven is required. Existing orders and their outputs remain separate.
 3. Open [the AI checkpoint](http://localhost:18088/#/ai-demo). Click **Check model**,
-   optionally **Warm up**, then **Run inference** and **Run SQL**. Two free slots are needed.
+   optionally **Warm up**, then **Run inference** and **Run SQL**. SQL ML_PREDICT is selected by default and needs three free slots including routing.
+   Java async is selectable and needs two. Stop inference before switching implementations.
 4. Choose the 12-case discussion sample or all 60 comments, shuffle seed, rate and
    one-pass/continuous mode. Click **Start / apply rate**; this also starts observation.
 5. Compare original text, actual labels, expected labels and SQL delivery. Use
@@ -49,7 +50,7 @@ submission paths use the same table definitions and actual remote cluster.
 
 To compare prompts: pause source, stop inference and SQL, edit the Modelfile, then
 recreate the model. Check model rejects an installed prompt that differs from the
-repository. Run both jobs to replay the retained comments with the new prompt hash.
+repository. Run inference and routing to replay the retained comments with the new prompt hash.
 The inspector records model digest at submission and effective prompt/schema hash;
 do not overwrite the model tag while an inference job is active. This is prompting,
 not fine-tuning. The known 12-case sample is a development/discussion set; the extra
@@ -117,14 +118,41 @@ changes; they must not introduce apologies, promises or invented fixes. The shor
    It shuffles using a recorded seed, supports one pass or continuous reshuffling,
    and assigns unique event IDs while retaining fixture IDs and run IDs.
 2. Kafka `customer-comments` buffers input independently of the order exercises.
-3. A supplied Java DataStream job runs on this project's TaskManager and calls local
-   Ollama through bounded Async I/O. Build the JAR in Docker; no host JDK required.
-4. Kafka `enriched-comments` carries original text, validated model fields, event and
-   run IDs, model digest, prompt version and inference latency. Failed requests become
-   explicit error outcomes with their original event IDs and no success classification.
-5. Participant SQL routes successful relevant results into useful feedback, keeps
-   irrelevant/error outcomes inspectable, and optionally aggregates categories and
-   inappropriate-language flags. Useful feedback includes flagged, rewritten comments.
+3. SQL `CREATE MODEL` registers the OpenAI-compatible provider against host Ollama.
+   The controller renders `sql/05-model.sql` with the endpoint, model name, and policy
+   plus examples from the Modelfile. It sends that explicit system prompt because the
+   provider otherwise overrides the model's SYSTEM with its default prompt.
+4. `sql/solutions/05-predict.sql` uses asynchronous `ML_PREDICT` with capacity 2.
+   It persists original data, raw assistant text, attempt ID, model digest and effective
+   SQL prompt hash in `feedback-predictions`. No parsing precedes this Kafka boundary.
+5. `sql/solutions/06-validate.sql` validates usable JSON fields into `enriched-comments`.
+   Invalid text remains available and becomes an error outcome. This is SQL field
+   validation, not an exact JSON-schema check: scalar coercions and extra fields are
+   possible. Semantic misclassifications remain successful, visible model outcomes.
+   Explicit JSON null needs special care: Flink 2.3's `JSON_EXISTS` treats it as
+   absent. Validation extracts the field through an array wildcard, preserving
+   `[null]` versus `[]` for a missing key. Irrelevant feedback requires the former;
+   strings, objects and arrays cannot masquerade as a null rewrite.
+6. Participant SQL (`04-feedback.sql`) routes feedback / irrelevant / error into
+   `feedback-decisions`. `ON CONFLICT DO DEDUPLICATE` explicitly keeps the latest
+   arrival per event/prompt/model key. This requires keyed materialization state that
+   grows with distinct input keys; the observer's bounded history is not a state limit.
+
+The three SQL jobs execute on actual TaskManagers. Inspect pipeline shows all SQL,
+rendered model registration, raw predictions, normalized outcomes and job exceptions.
+The installed digest is captured at submission; the inspector's template uses a
+placeholder, while each emitted prediction carries the actual digest.
+
+The Java comparison calls native `/api/chat` with `response.schema.json`, validates
+strictly inside the operator, and writes directly to `enriched-comments`. It uses two
+jobs including the shared routing query. Select **Java async** or run
+`./scripts/feedback.sh run-java` after stopping inference. Both variants reuse the same
+source, Modelfile, semantic task and routing, but their request formats/prompts differ;
+the different prompt hashes distinguish their outputs. Model answers may differ too.
+
+To change validation without repeating model calls, pause source and stop inference,
+then submit `./scripts/sql.sh sql/solutions/06-validate.sql`. It replays retained
+predictions only. Stop that job before running the full inference pair again.
 
 The delivered feedback column uses the original comment when the model flags
 it as appropriate, rather than trusting an exact-copy instruction to the model:
@@ -141,12 +169,23 @@ END AS feedback_text
 Keep the raw model response separately so this deterministic preservation rule does
 not conceal model behavior. It cannot fix an incorrect relevance or language flag.
 
-Inference uses parallelism 1, async capacity 2, a 60-second HTTP deadline and a
-70-second operator deadline. There are no automatic HTTP retries. Transport failures
-or non-200 responses open a circuit for that task: later events become visible error
-outcomes without more model calls until the inference job restarts. Validation errors
-remain individual outcomes. Cancelling an HTTP client cannot guarantee server-side
-work stops; the circuit prevents repeated timeout requests from accumulating.
+SQL inference uses parallelism 1, two concurrent calls, JSON object mode and a
+70-second operator timeout. The provider exposes assistant text, not the full HTTP
+response or per-call latency, so SQL latency is shown as unavailable. HTTP/provider
+errors fail the inference job visibly. Automatic HTTP retries and inference job
+restarts are disabled; inspect the exception, fix the service, stop inference and
+explicitly rerun. Retained source events are replayed on resubmission.
+
+Although the provider documents error metadata, Flink 2.3 `CREATE MODEL` rejects
+metadata output columns. Using IGNORE without metadata would silently drop failed
+rows, so this workshop uses FAILOVER. Model JSON validation errors are different:
+they remain raw Kafka predictions and become visible error outcomes downstream.
+
+The Java comparison uses a 60-second HTTP deadline, 70-second operator deadline and
+no automatic HTTP retries. A transport/non-200 response opens a task-local circuit;
+later events become error outcomes until restart. It retains the full response and
+per-call latency. Its configured Flink worker recovery remains enabled. Neither
+implementation guarantees exactly-once external requests.
 The default source rate is one comment per five seconds; 1/s and 5/s demonstrate load.
 
 The default endpoint is `http://host.docker.internal:11434`, configurable through
@@ -179,7 +218,8 @@ Pause comments, Change rate, Inspect prompt/response/job, Stop solution.
 Show observed source/completion rates, latency, recent attempts and errors. Counts are retained Kafka records, not unique completed events.
 History is bounded to the last 100 records per topic. SQL decisions are correlated
 by attempt ID; a missing sampled decision is labelled pending or outside history.
-Disagreement and latency statistics refer only to this displayed sample, not lifetime accuracy.
+Disagreement statistics refer only to this displayed sample, not lifetime accuracy.
+Latency statistics are available only for Java outcomes; SQL does not expose per-call latency.
 Navigation stays passive. Pausing input lets work drain; stopping a job is separate.
 An inspector shows full records and prompt/model identity, not just prettified text.
 
@@ -254,4 +294,4 @@ part of the exercise rather than suggest that valid JSON guarantees faithful mea
 
 - [Ollama Modelfile reference](https://docs.ollama.com/modelfile)
 - [Ollama structured outputs](https://docs.ollama.com/capabilities/structured-outputs)
-- [Flink 1.20 Async I/O](https://nightlies.apache.org/flink/flink-docs-release-1.20/docs/dev/datastream/operators/asyncio/)
+- [Flink 2.3 Async I/O](https://nightlies.apache.org/flink/flink-docs-release-2.3/docs/dev/datastream/operators/asyncio/)

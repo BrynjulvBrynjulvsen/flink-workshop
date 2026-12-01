@@ -1,14 +1,15 @@
 # Current implementation
 
-Updated 2026-11-30.
+Updated 2026-11-30. See the Flink 2.3 migration section at the end for the latest
+runtime, SQL inference behavior and verification; earlier entries are historical.
 
-This standalone three-hour SQL-first workshop owns Kafka, Flink 1.20.3 JobManager
-and TaskManager, the 3.4.0-1.20 Kafka SQL connector, SQL Client, SQL Gateway, a small
+This standalone three-hour SQL-first workshop owns Kafka, Flink 2.3.0 JobManager
+and TaskManager, the 5.1.0-2.3 Kafka SQL connector and 2.3.0 OpenAI model provider, SQL Client, SQL Gateway, a small
 Python demo controller and Nginx/Reveal slides. No sibling runtime, host Java,
 Gradle or cloud account is required. All SQL submission paths explicitly select
 remote execution; the gateway plans and submits, and TaskManagers execute jobs.
 
-The 36-slide deck retains the vendored Kafka presentation framework. Five checkpoint
+The 37-slide deck retains the vendored Kafka presentation framework. Five checkpoint
 slides now follow kafka-migration-demo's live-system presentation pattern: Kafka
 input, Flink job state and actual Kafka output stay visible alongside explicit
 controls. Local implementation lives in slides/js/demos.js and workshop.css;
@@ -24,8 +25,8 @@ and refuse duplicate active solutions or fixture IDs already present in input.
 
 Observe live polls every two seconds after a completed request, only after an
 explicit click. Navigation, opening the SQL inspector and errors stop observation;
-returning to a slide does not resume it. Refresh takes a single snapshot. A blue
-output pulse only signals an increase between observed samples. SQL inspection
+returning to a slide does not resume it. Refresh takes a single snapshot. Background
+polls update quietly, without disabling controls or pulsing output. SQL inspection
 includes table DDL, job/checkpoint metadata and up to 100 Kafka records with keys
 and offsets. The observer consumes incrementally, retains only 100 history rows per topic, and
 materializes latest upsert values by key even when a key is absent from that recent
@@ -250,3 +251,213 @@ Compose validation passed. Both all-slide browser layout checks passed for the
 36-slide deck at 1440x960 and 1280x800, and the new slide screenshots were visually
 reviewed. No runtime smoke rerun was needed for this static presentation change.
 Reload http://localhost:18088/#/ai-architecture to view it.
+
+
+## Flink 2.3 migration and SQL inference, 2026-11-30
+
+The upgrade is implemented and installed on the main stack. Pinned Flink 2.3.0,
+Kafka connector 5.1.0-2.3 and OpenAI provider 2.3.0 replace the 1.20 baseline. The Java
+comparison recompiles with org.apache.flink.util.ParameterTool. Flink 2.3 requires
+explicit upsert conflict handling: routing now uses ON CONFLICT DO DEDUPLICATE.
+This preserves latest-arrival behavior but uses materialization state.
+
+SQL ML_PREDICT is now the default deck/CLI inference action; run-java selects the
+existing native HTTP implementation. Both share source and routing, and duplicate
+inference across modes is rejected. SQL inference launches two jobs: model calls
+into feedback-predictions, then field validation into enriched-comments. Routing is
+a third job and uses the existing participant SQL. The controller renders fixed SQL
+with escaped literals; policy/examples come from the Modelfile, because the provider
+supplies its own system message. The SQL prompt hash distinguishes its JSON object
+request from Java's schema-constrained request. Raw predictions are persisted before
+validation, so validation can be rerun without further model calls.
+
+Provider behavior was verified, not assumed from docs. CREATE MODEL in 2.3 rejects
+metadata output columns even though the OpenAI provider documents them. IGNORE would
+drop failed rows without metadata, so SQL uses FAILOVER. Automatic HTTP retries and
+inference restarts are disabled. HTTP/timeout/worker failure leaves a visible FAILED
+job; exceptions are included in the inspector. Resubmission replays input. Invalid
+model text remains a raw Kafka record and a SQL error outcome. SQL exposes assistant
+content rather than full HTTP response, no per-call latency, and field validation
+rather than the Java operator's exact schema validation. Semantic errors are never
+silently repaired. Java retains its circuit, per-event errors and worker recovery.
+
+The 37-slide deck adds #/ai-sql-architecture, retains the Java comparison diagram,
+and exposes SQL/Java selection with inert navigation. Inspect pipeline includes
+rendered model SQL, prediction/validation SQL and raw predictions. Existing snapshots
+show validation job state too. All history remains bounded; retained records may
+include replay and normalization duplicates. Model identity/prompt hash distinguish
+runs. Java latency statistics are labelled separately.
+
+Verification on isolated flink-workshop-upgrade (18084/18090):
+- Real core scripts/smoke.sh passed including filter/windows/late/upsert and same-job
+  worker recovery to Oslo 1224. Actual cluster version was 2.3.0.
+- tests/feedback_smoke.py passed on the recompiled Java path with real Ollama, actual
+  TaskManager assignments, same-job recovery and repeatable new shuffled events.
+  The two known Java sample disagreements remained visible.
+- tests/sql_feedback_smoke.py passed with real Gemma: all three SQL jobs assigned to
+  TaskManagers, raw predictions, corresponding decisions, explicit failure on worker
+  loss (no automatic retries), and successful new input after explicit resubmission.
+  SQL sample also exposed unnecessary rewriting of appropriate sarcasm; this is not
+  a perfect-classification claim.
+- tests/sql_feedback_errors.py passed against the isolated HTTP double: malformed
+  output persisted before validation, error routing, and HTTP 503 exposed as a failed
+  job with exceptions rather than a fabricated result row.
+- Full browser fixture suite passed 14 tests (three opt-in live tests skipped), with
+  all slides at both sizes. Real SQL deck test passed: submit jobs, continuous shuffle
+  beyond a full corpus cycle, pause, observe new-run results and inspect raw output.
+  The new architecture and populated live checkpoint screenshots were reviewed.
+- Initial migration failures (ParameterTool package, required ON CONFLICT and rejected
+  model metadata) were fixed before the successful reruns. Initial browser launch
+  lacked bundled Chromium; reruns used installed Chrome. Python/JS syntax, Compose
+  validation and git diff --check passed.
+
+Main handoff: Flink reports 2.3.0, one TaskManager, four free slots and no running
+jobs. Both sources are paused. Main Kafka was never reset; 96 comments/outcomes/
+decisions remain, and feedback-predictions is empty. The prior Java/routing jobs were
+saved and stopped; both savepoints were verified under the retained checkpoint
+volume's pre-2.3 directory. .local/pre-2.3-savepoints.json records their paths. No
+cross-version restoration was attempted or claimed. Reload the deck, Run inference
+(SQL default), Run SQL, then explicitly start comments. Old records stay visible.
+
+A final five-check feedback browser fixture run passed after adding explicit SQL/Java
+selection and failed-provider inspector assertions (the already-passed live check was
+skipped in this fixture run). SQL literal escaping/statement boundary checks passed
+with apostrophes, semicolons and comment markers in a model name.
+
+The disposable upgrade stack, HTTP fixture, network and both test volumes were
+removed after verification. The main workshop remains running at its usual ports.
+
+
+## Explicit JSON null validation fix, 2026-11-30
+
+The user reported feedback-06 ("The moon looks beautiful tonight.") consistently
+routing to error. Stored raw predictions correctly had relevant=false,
+inappropriate=false, category=other and sanitized_text=null. The validation query's
+JSON_EXISTS guard incorrectly rejected this valid response: Flink 2.3 returns false
+for explicit JSON null. Direct SQL probes also showed that strict paths and array
+WRAPPER alone do not distinguish null from missing in this implementation.
+
+06-validation-tables.sql now extracts sanitized_text through a wildcard over a
+one-element array. JSON_QUERY preserves explicit null as [null], missing as [],
+objects as [{}] and arrays as [[]]. Irrelevant feedback must contain actual JSON
+null; relevant feedback still needs nonblank extracted text. Raw predictions and
+model judgments are unchanged. This also closes acceptance of objects/arrays that
+JSON_VALUE had converted to SQL NULL.
+
+New tests/sql_validation_smoke.py injects 15 deterministic, explicitly test-labelled
+raw predictions into a dedicated stack and runs actual validation/routing jobs. It
+checks explicit null, missing fields, literal "null", arrays, objects, numeric values,
+irrelevant text, relevant missing/null/blank text, valid original/rewritten feedback,
+missing flags, invalid categories and malformed JSON. The old query failed; the new
+query passed all cases with actual TaskManager assignments and no model calls.
+Compose validation and git diff --check passed. No browser rerun was needed because
+no browser files changed. The earlier live model smoke had allowed structural error
+rows, so it did not catch this regression; the deterministic contract test now does.
+
+Installed by replacing only validation job e280c0de9d1065f91dc317ba4f385805 with
+1e95e2bd0f1164b6df411b2fa1d97d40, replaying retained predictions. Inference
+ac3a8d378feab06930e32b253d43575b and routing 5c0d28b528f7a59403bb7f184e350bd1
+remained running with unchanged IDs. Raw prediction count stayed 120 before/after;
+no new model calls were made and the source remained paused. The screenshot event
+comment-4dc4b4c919d7-2 now has status=ok, route=irrelevant, sanitized_text=null,
+as do the other sampled feedback-06 events. Historical error outcomes remain in
+Kafka; corrected validation records update the delivery view without editing raw
+model responses.
+
+The disposable null-regression test stack, network and test volumes were removed
+after verification; the corrected main demo remains running.
+
+
+## Quiet observation refresh, 2026-11-30
+
+The user reported flashing controls while observing. AI and core checkpoint polling
+had been disabling/re-enabling all buttons and swapping in a loading message on each
+GET; source status polling also disabled its buttons. Core checkpoints additionally
+animated the output background when counts increased.
+
+Background polls now keep controls and status stable until a result arrives. Explicit
+manual actions retain their loading feedback and duplicate-submission guards. A new
+manual action supersedes a pending background read via AbortController; stale/canceled
+responses cannot overwrite newer state. Pausing observation cancels the pending read,
+and comments can still be paused during a slow job action. Source status uses the same
+request-ownership behavior. The blue output pulse has been removed.
+
+The small dom.js helper retains unchanged table content and avoids replacing unchanged
+summary text. Changed tables are assembled before replacing their content. Expected
+label toggles, real new data and failures still update normally. Vendored assets and
+runtime/backend code were not changed.
+
+Validation: 15 browser checks passed (two opt-in mutating live tests skipped), including
+four new slow-poll regression cases, explicit actions, paused observation, source controls,
+error/stale behavior, safe text rendering and populated layouts at both sizes. The new
+checks verify enabled controls during polling, unchanged row identity, manual actions
+during delayed reads, rejection of stale responses and cancellation on pause. JavaScript
+syntax, Compose validation and git diff --check passed. No Flink job smoke rerun was
+needed for this browser-only change.
+
+A read-only Chrome check against the running main deck observed four real snapshots
+with zero button-disable flashes and zero POST requests. No running jobs, model calls
+or source settings were changed. Reload the deck once to load the new JavaScript.
+
+## Newcomer slide review, 2026-11-30; verification resumed 2026-12-01
+
+Reviewed all 37 original slides in local Chrome as a Kafka-familiar developer new
+to Flink. The review notes are in docs/SLIDE-REVIEW.md. Most core slides needed
+visual explanations of relationships rather than less text. The AI architecture
+slides combined too many topics and needed splitting.
+
+The deck now has 48 slides. Editable, accessible inline SVG diagrams explain Kafka
+and Flink roles, keyed state, operator/slot allocation, event time, window membership,
+watermark progress, upsert history versus current state, and checkpoint recovery.
+New bridge slides explain demo controls, SQL definitions versus a continuous job,
+and the relationship between GROUP BY and sink keys. Window SQL has adjacent
+annotations for TUMBLE, DESCRIPTOR and GROUP BY.
+
+The AI section separates routing policy, three SQL jobs and Kafka boundaries,
+Modelfile setup, the SQL HTTP connection, optional Java inference, bounded async
+capacity, and interpretation of model output versus SQL delivery. The observed
+sarcasm example illustrates an unnecessary model rewrite that SQL does not deliver.
+Presenter guidance preserves the three-hour core agenda and optional AI extension.
+Existing demo hooks, runtime SQL and vendored framework assets were not changed
+by this presentation review.
+
+Verification before interruption: 19 browser checks passed, with two opt-in
+mutating live checks skipped. This included demo controls, observation, populated
+layouts and all 48 slides at 1440x960 and 1280x800. After the last diagram/SQL
+annotation refinements, the slide suite was rerun. On resumption its saved
+test-results/.last-run.json reports passed with no failed tests, and both viewport
+directories contain all 48 slide captures. Final screenshots of the refined time,
+SQL and Modelfile slides were also visually inspected. Navigation capture recorded
+zero mutation requests. Compose configuration and git diff --check passed.
+
+The required fresh-stack runtime smoke rerun was initially blocked on 2026-12-01
+because Docker was unavailable. After the user started Docker, it passed on a new
+isolated project, flink-workshop-review-check, with its own Kafka and checkpoint
+volumes and Flink port 18085. The baseline was Flink 2.3.0, one TaskManager, four
+free slots and empty topics. The test verified actual TaskManager assignments,
+four filtered records, no window output before event-time advance, two correct
+windows afterward, exclusion of late input from finalized windows, upsert totals
+including the late order, and restoration of checkpoint 2 by the same totals job.
+The recovered Oslo total reached 1224. All jobs were canceled by the test.
+
+The temporary test containers, network and both volumes were removed afterward.
+Existing project runtimes and data were not reset. Compose validation and
+git diff --check also passed. Log: .local/slide-review/runtime-smoke.log.
+The slide review, edits and required verification are complete; the runtime check
+did not identify any further presentation changes.
+
+## JVM compiler-module warning investigated, 2026-12-01
+
+The warning from scripts/up.sh is reproducible in the read-only `flink list`
+command called by scripts/status.sh. The running image's inherited
+/opt/flink/conf/config.yaml includes five --add-exports flags for jdk.compiler,
+but `java --list-modules` confirms that module is absent from its Java 17 runtime.
+The JVM warns and continues; this is inherited image configuration, not a workshop
+SQL or cluster-target misconfiguration. Apache documents the same JRE/JDK mismatch
+in FLINK-37748 (that issue's fix concerns the Kubernetes operator).
+
+The command succeeded and reported the workshop filter job RUNNING; the overview
+reported Flink 2.3.0, one TaskManager, four total slots and zero failed jobs. No
+runtime settings, jobs or data were changed, and no new smoke/browser run was
+needed for this read-only investigation. The preceding fresh-stack smoke remains
+the execution evidence. Leave the inherited JVM options intact for now.

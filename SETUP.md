@@ -17,8 +17,8 @@ Clone this repository, enter its directory, then run:
 Keep the `sql`, `data`, `slides`, `docs` and `scripts` directories present: Compose mounts them.
 The first build downloads Flink, its Kafka SQL connector and the Python demo controller dependencies. Once images
 are cached, slides and exercises need no external network. The pinned teaching
-baseline is Flink 1.20.3 / Java 17, Kafka SQL connector 3.4.0-1.20 and Kafka 7.8.6.
-This is a reproducible 1.20 baseline, not a claim to use the newest patch release.
+baseline is Flink 2.3.0 / Java 17, Kafka SQL connector 5.1.0-2.3 and Kafka 7.8.6.
+The runtime also includes the Flink OpenAI model provider 2.3.0 for local SQL inference.
 
 Open:
 

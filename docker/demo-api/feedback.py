@@ -56,7 +56,7 @@ class Feedback:
         self.http, self.wait_for, self.jobs = http, wait_for, jobs
 
     def run(self):
-        if any(j['state'] not in TERMINAL for j in self.jobs('ai')):
+        if self.active_inference():
             raise ValueError('Inference is already active. Stop it before rerunning.')
         if self.http('/overview')['slots-available'] < 1:
             raise ValueError('No free Flink slots. Stop an earlier solution first.')
@@ -86,8 +86,11 @@ class Feedback:
         finally:
             self.http('/jars/' + jar_id, 'DELETE')
 
+    def active_inference(self):
+        return [j for kind in ('ai', 'ai-ml', 'ai-validate') for j in self.jobs(kind) if j['state'] not in TERMINAL]
+
     def stop(self):
-        active = [j for j in self.jobs('ai') if j['state'] not in TERMINAL]
+        active = self.active_inference()
         for job in active:
             self.http('/jobs/' + job['jid'] + '?mode=cancel', 'PATCH')
             self.wait_for(lambda: self.http('/jobs/' + job['jid'])['state'] in TERMINAL)
@@ -116,15 +119,17 @@ class Feedback:
             rows.append({'record': value, 'offset': record['offset'], 'expected': expected,
                          'differences': differences, 'decision': decision_by_attempt.get(value['attempt_id'])})
         jobs = {}
-        for kind in ('ai', 'feedback'):
-            matches = sorted(self.jobs(kind), key=lambda j: j['start-time'], reverse=True)
+        for kind in ('ai', 'ai-validate', 'feedback'):
+            matches = self.jobs(kind) + (self.jobs('ai-ml') if kind == 'ai' else [])
+            matches = sorted(matches, key=lambda j: (j['state'] not in TERMINAL, j['start-time']), reverse=True)
             if matches:
                 job = matches[0]
                 jobs[kind] = {'detail': self.http('/jobs/' + job['jid']),
-                              'checkpoints': self.http('/jobs/' + job['jid'] + '/checkpoints').get('latest', {})}
+                              'checkpoints': self.http('/jobs/' + job['jid'] + '/checkpoints').get('latest', {}),
+                              'exceptions': self.http('/jobs/' + job['jid'] + '/exceptions') if job['state'] in ('FAILED', 'RESTARTING') else None}
             else:
                 jobs[kind] = None
-        durations = [r['record']['latency_ms'] for r in rows if r['record']['status'] == 'ok']
+        durations = [r['record']['latency_ms'] for r in rows if r['record']['status'] == 'ok' and r['record'].get('latency_ms') is not None]
         return {'sampledAt': time.strftime('%Y-%m-%d %H:%M:%S UTC', time.gmtime()), 'jobs': jobs,
                 'source': COMMENTS.status(), 'inputCount': inputs['count'], 'outcomeCount': outcomes['count'],
                 'decisionCount': decisions['count'], 'input': inputs['records'], 'rows': rows,
@@ -134,7 +139,10 @@ class Feedback:
                 'corpusSize': len(CORPUS), 'model': MODEL}
 
     def inspect(self):
-        return {'modelfile': (MODEL_DIR / 'Modelfile').read_text(),
+        from sql_inference import files
+        return {**files(ENDPOINT, MODEL),
+                'predictions': READERS['feedback-predictions'].snapshot(),
+                'modelfile': (MODEL_DIR / 'Modelfile').read_text(),
                 'schema': json.loads((MODEL_DIR / 'response.schema.json').read_text()),
                 'java': (ROOT / 'flink-ai/src/main/java/workshop/FeedbackJob.java').read_text(),
                 'sql': (ROOT / 'sql/solutions/04-feedback.sql').read_text(),

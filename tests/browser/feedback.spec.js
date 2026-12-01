@@ -11,6 +11,37 @@ const baseline = () => ({ sampledAt:'2026-11-30 12:00:00 UTC', jobs:{ ai:{ detai
     decision:{route:'irrelevant',feedback_text:null}}] });
 const files = {modelfile:'FROM gemma3:4b',schema:{type:'object'},java:'AsyncDataStream.unorderedWait',sql:'INSERT INTO feedback_decisions',setup:'CREATE TABLE enriched_comments'};
 
+test('SQL is the default; changing implementation is inert and provider failure is inspectable', async ({page}) => {
+  const mutations=[];
+  const failed=baseline();
+  failed.jobs.ai.detail.state='FAILED';
+  failed.jobs.ai.exceptions={'root-exception':'Ollama HTTP 503'};
+  await page.route('**/api/demo/feedback/**',route=>{
+    const path=new URL(route.request().url()).pathname;
+    if(route.request().method()==='POST') mutations.push(path);
+    return route.fulfill({json:path.endsWith('/inspect')?{...files,modelSql:'CREATE MODEL feedback_model',predictionSql:'FROM ML_PREDICT(TABLE model_input, MODEL feedback_model, DESCRIPTOR(comment_json))'}:
+      path.endsWith('/snapshot')?failed:{message:'Done'}});
+  });
+  await page.goto('/#/ai-demo');
+  const slide=page.locator('#ai-demo');
+  await expect(slide.getByLabel('Inference implementation')).toHaveValue('sql');
+  await slide.getByRole('button',{name:'Run inference',exact:true}).click();
+  await expect(slide.locator('[data-ai-job]')).toContainText('FAILED');
+  expect(mutations).toEqual(['/api/demo/feedback/run']);
+  await slide.getByLabel('Inference implementation').selectOption('java');
+  expect(mutations).toHaveLength(1);
+  await slide.getByRole('button',{name:'Run inference',exact:true}).click();
+  await expect.poll(()=>mutations.length).toBe(2);
+  expect(mutations[1]).toBe('/api/demo/feedback/run-java');
+  await expect(slide.getByRole('button',{name:'Inspect pipeline'})).toBeEnabled();
+  await slide.getByRole('button',{name:'Inspect pipeline'}).click();
+  const dialog=page.locator('#ai-dialog');
+  await dialog.getByText('ML_PREDICT SQL',{exact:true}).click();
+  await expect(dialog).toContainText('MODEL feedback_model');
+  await dialog.getByText('Jobs and checkpoints',{exact:true}).click();
+  await expect(dialog).toContainText('Ollama HTTP 503');
+});
+
 test('feedback actions are explicit; model mistakes and raw outputs remain inspectable', async ({ page }) => {
   const calls=[];
   let fail=false;

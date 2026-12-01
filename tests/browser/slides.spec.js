@@ -48,13 +48,19 @@ test('malformed snapshots fail visibly and history stays bounded', async ({ page
 
 for (const viewport of [{ width: 1440, height: 960 }, { width: 1280, height: 800 }]) {
   test(`all slides fit and capture at ${viewport.width}`, async ({ page }, testInfo) => {
+    test.setTimeout(120000);
     await page.setViewportSize(viewport);
     const errors = [];
+    const mutations = [];
     page.on('pageerror', error => errors.push(error.message));
+    page.on('request', request => {
+      if (request.url().includes('/api/') && request.method() !== 'GET') mutations.push(request.url());
+    });
     await page.goto('/');
     await expect(page.locator('.reveal')).toHaveClass(/ready/);
     const ids = await page.locator('.slides > section').evaluateAll(sections => sections.map(s => s.id));
-    expect(ids).toHaveLength(36);
+    expect(ids).toHaveLength(48);
+    expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) {
       await page.goto('/#/' + id);
       const section = page.locator('.slides > section.present');
@@ -69,8 +75,21 @@ for (const viewport of [{ width: 1440, height: 960 }, { width: 1280, height: 800
         });
       });
       expect(overflow, id).toEqual([]);
+      const diagramIssues = await section.locator('.concept-figure svg').evaluateAll(diagrams => diagrams.flatMap(svg => {
+        const issues = [];
+        if (!svg.querySelector('title')?.textContent || !svg.querySelector('desc')?.textContent) issues.push('Missing diagram description');
+        const view = svg.viewBox.baseVal;
+        for (const text of svg.querySelectorAll('text')) {
+          const bounds = text.getBBox();
+          if (bounds.x < 0 || bounds.y < 0 || bounds.x + bounds.width > view.width || bounds.y + bounds.height > view.height)
+            issues.push(`Clipped diagram label: ${text.textContent}`);
+        }
+        return issues;
+      }));
+      expect(diagramIssues, id).toEqual([]);
       await page.screenshot({ animations: 'disabled', path: testInfo.outputPath(`${id}.png`) });
     }
     expect(errors).toEqual([]);
+    expect(mutations).toEqual([]);
   });
 }

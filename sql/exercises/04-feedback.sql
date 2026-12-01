@@ -7,4 +7,5 @@ SET 'pipeline.name' = 'workshop-feedback-exercise';
 -- Preserve original_comment when appropriate; use sanitized_text when inappropriate.
 -- Error and irrelevant outcomes have NULL feedback_text.
 -- Preserve event_id, prompt_hash, model_digest, fixture_id, run_id and attempt_id.
+-- Finish with ON CONFLICT DO DEDUPLICATE to keep the latest attempt per sink key.
 -- Inspect sql/solutions/04-feedback.sql after making your prediction.

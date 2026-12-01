@@ -174,27 +174,31 @@ Kafka Streams or a scheduled SQL query be easier to operate?
 ## 5. AI stretch · optional 30–40 minutes
 
 Use [the AI stretch setup and runbook](AI-STRETCH.md) and `#/ai-demo` in the deck.
-The supplied Java job performs asynchronous model calls on the TaskManager; your
-exercise is SQL over its Kafka results. Run it and a 12-comment shuffled pass.
+The supplied SQL pipeline uses CREATE MODEL and ML_PREDICT on the TaskManager.
+Inspect those statements, run inference, and start a 12-comment shuffled pass.
+Your routing exercise consumes validated outcomes; Java async remains an optional comparison.
 
 **Predict:** can a comment be both inappropriate and useful? What should happen
 when a pure insult contains no concrete complaint? Which flags refer to the original?
 
 **Run:** complete `sql/exercises/04-feedback.sql`, using the column order in
-`sql/04-feedback-tables.sql`. Keep all outcomes inspectable. Route model/transport
-errors to `error`, useful successful results to `feedback`, and others to `irrelevant`.
+`sql/04-feedback-tables.sql`. Keep all outcomes inspectable. Route model
+validation errors to `error`, useful successful results to `feedback`, and others to `irrelevant`.
 Choose null text for errors/irrelevant results, the sanitized text for inappropriate
 useful feedback, and the exact original for appropriate useful feedback.
 
 Submit `./scripts/sql.sh sql/exercises/04-feedback.sql` (stop the deck SQL job first).
 The solution is `sql/solutions/04-feedback.sql`, also runnable from the deck.
+End the INSERT with `ON CONFLICT DO DEDUPLICATE`: a repeated event/prompt/model key
+uses its latest attempt. HTTP failures in SQL inference leave a FAILED job; inspect
+its exceptions instead of expecting a per-comment error row.
 
 **Observe:** compare actual model flags with expected labels in the inspector. A
 structurally valid but wrong model result is still visible. SQL preserves appropriate
 original text but cannot recover a complaint the model wrongly calls irrelevant.
 A disagreement does not mean Flink failed to execute your query.
 
-**Change one thing:** increase the source rate, or pause and stop both jobs, change
+**Change one thing:** increase the source rate, or pause and stop inference and routing, change
 one rule in the Modelfile, recreate the model, then replay. Compare prompt hashes,
 attempts and decisions rather than assuming deterministic answers. Finally pause the
-comment source and stop both jobs. None of this requires resetting the order exercises.
+comment source and stop inference and routing. None of this requires resetting the order exercises.

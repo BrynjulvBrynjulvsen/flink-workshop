@@ -6,12 +6,12 @@ from urllib.error import HTTPError
 
 args = sys.argv[1:] or ['status']
 action = args[0]
-paths = {'run':'feedback/run', 'stop':'feedback/stop', 'pause':'feedback/source/pause',
+paths = {'run':'feedback/run', 'run-java':'feedback/run-java', 'stop':'feedback/stop', 'pause':'feedback/source/pause',
          'start':'feedback/source/start', 'run-sql':'solutions/feedback/run',
          'stop-sql':'solutions/feedback/stop', 'status':'feedback/snapshot',
          'check':'feedback/model', 'warm':'feedback/warm', 'inspect':'feedback/inspect'}
 if action not in paths:
-    raise SystemExit('Usage: feedback.sh run|stop|run-sql|stop-sql|pause|status|check|warm|inspect|start [rate] [once|loop] [seed] [12|60]')
+    raise SystemExit('Usage: feedback.sh run|run-java|stop|run-sql|stop-sql|pause|status|check|warm|inspect|start [rate] [once|loop] [seed] [12|60]')
 body = {}
 if action == 'start':
     body = {'rate':float(args[1]) if len(args)>1 else .2, 'mode':args[2] if len(args)>2 else 'once',

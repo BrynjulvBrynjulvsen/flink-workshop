@@ -1,3 +1,4 @@
+import { setText, renderChanged } from './dom.js';
 const configs = {
   filter: { solution: 'filter', title: 'Paid orders', fixtures: ['initial'], hint: 'Run, send initial once, then observe four paid orders. Stop before moving on.' },
   windows: { solution: 'windows', title: 'Revenue windows', fixtures: ['initial', 'advance'], hint: 'Reuse retained initial input. Observe no output before sending advance. Stop the previous filter job first.' },
@@ -11,9 +12,9 @@ let inspecting = null;
 let mutating = false;
 const views = [];
 
-async function request(path, method = 'GET') {
+async function request(path, method = 'GET', signal) {
   const response = await fetch('/api/demo/' + path, {
-    method, cache: 'no-store', signal: AbortSignal.timeout(method === 'POST' ? 180000 : 30000),
+    method, cache: 'no-store', signal: AbortSignal.any([AbortSignal.timeout(method === 'POST' ? 180000 : 30000), ...(signal ? [signal] : [])]),
     ...(method === 'POST' ? { headers: { 'Content-Type': 'application/json', 'X-Workshop-Action': '1' }, body: '{}' } : {}),
   });
   const data = await response.json();
@@ -82,15 +83,16 @@ function mount(root) {
   const status = root.querySelector('.live-status');
   const expected = root.querySelector('.live-expected');
   const fixtureExpected = expected.textContent;
-  let busy = false, watching = false, timer = null, baseline = null;
+  let busy = false, watching = false, timer = null, refresh = null;
   const view = { config, status, data: null, stale: false,
     jobText() {
       const d = view.data;
       return d ? `Job: ${d.job?.jid ?? 'none from this deck'} · Completed checkpoint: ${d.checkpoints.completed?.id ?? 'none'} · Restored: ${d.checkpoints.restored?.id ?? 'none'}` : 'No snapshot.';
     },
   };
-  function stopWatching() {
-    watching = false; clearTimeout(timer); baseline = null;
+  function stopWatching(cancelRead = true) {
+    watching = false; clearTimeout(timer);
+    if (cancelRead && !busy) { const pending = refresh; refresh = null; pending?.abort(); }
     observe.textContent = 'Observe live';
   }
   function render(data) {
@@ -102,45 +104,51 @@ function mount(root) {
       ? 'Continuous input: fixture totals no longer apply. Windows close as event time advances; totals keep updating.'
       : fixtureExpected;
     root.dataset.continuous = String(Boolean(continuous));
-    find('flow-input').textContent = `${data.inputCount} retained events`;
-    find('flow-job').textContent = data.job?.state ?? 'No demo job';
-    find('flow-output').textContent = `${data.recordCount} output records`;
-    // A pulse means new records were observed between samples, never simulated traffic.
-    if (watching && baseline !== null && data.recordCount > baseline && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      find('flow-output-node').animate([{ background: '#b4c8ff' }, { background: '#e1e8f0' }], { duration: 800 });
-    }
-    baseline = watching ? data.recordCount : null;
-    find('live-input').replaceChildren(table(data.input.slice(-5).map(r => ({ ID: shortId(r.value?.order_id), region: r.value?.region, amount: r.value?.amount, status: r.value?.status, time: r.value?.event_time?.slice(11, 19) }))));
+    setText(find('flow-input'), `${data.inputCount} retained events`);
+    setText(find('flow-job'), data.job?.state ?? 'No demo job');
+    setText(find('flow-output'), `${data.recordCount} output records`);
+    const inputRows = data.input.slice(-5).map(r => ({ ID: shortId(r.value?.order_id), region: r.value?.region, amount: r.value?.amount, status: r.value?.status, time: r.value?.event_time?.slice(11, 19) }));
+    renderChanged(find('live-input'), inputRows, () => table(inputRows));
     const totals = config.solution === 'totals';
     find('output-title').textContent = totals ? 'Latest value per key' : 'Output · latest 5 records';
     const rows = totals ? data.latest.slice(0, 5) : data.records.slice(-5).map(r => r.value || {});
-    find('live-output').replaceChildren(table(rows.map(r => totals || config.solution === 'windows'
+    const outputRows = rows.map(r => totals || config.solution === 'windows'
       ? { ...(config.solution === 'windows' ? { end: r.window_end?.slice(11, 19) } : {}), region: r.region, count: r.order_count, revenue: r.revenue }
-      : { ID: shortId(r.order_id), region: r.region, amount: r.amount })));
+      : { ID: shortId(r.order_id), region: r.region, amount: r.amount });
+    renderChanged(find('live-output'), outputRows, () => table(outputRows));
     root.querySelector('.live-job').textContent = view.jobText();
   }
-  async function update(path, method = 'GET') {
+  async function update(path, method = 'GET', background = false) {
     if (busy) return;
     if (method === 'POST' && mutating) {
       status.textContent = 'Another slide action is in progress. Wait for it to finish, then refresh.';
       return;
     }
-    busy = true;
+    refresh?.abort();
+    const pending = new AbortController(); refresh = pending;
+    busy = !background;
     if (method === 'POST') mutating = true;
-    controls.querySelectorAll('button').forEach(b => b.disabled = true);
-    status.dataset.state = 'loading';
-    status.textContent = method === 'POST' ? 'Action in progress… SQL submission can take a minute.' : 'Reading cluster and Kafka…';
+    if (!background) {
+      controls.querySelectorAll('button').forEach(b => b.disabled = true);
+      status.dataset.state = 'loading';
+      status.textContent = method === 'POST' ? 'Action in progress… SQL submission can take a minute.' : 'Reading cluster and Kafka…';
+    }
     try {
       let message = '';
-      if (method === 'POST') message = (await request(path, method)).message + ' ';
-      render(await request('solutions/' + config.solution));
+      if (method === 'POST') message = (await request(path, method, pending.signal)).message + ' ';
+      const data = await request('solutions/' + config.solution, 'GET', pending.signal);
+      if (refresh !== pending) return;
+      render(data);
       status.textContent = `${message}${watching ? 'Observing' : 'Snapshot'}: ${view.data.sampledAt}.`;
       status.dataset.state = 'ready';
     } catch (error) {
-      stopWatching(); view.stale = true; root.dataset.stale = 'true';
+      if (refresh !== pending) return;
+      stopWatching(false); view.stale = true; root.dataset.stale = 'true';
       status.textContent = `${error.message}${view.data ? ' Previous snapshot is stale.' : ' No successful snapshot.'} Inspect before retrying.`;
       status.dataset.state = 'error';
     } finally {
+      if (refresh !== pending) return;
+      refresh = null;
       busy = false;
       if (method === 'POST') mutating = false;
       controls.querySelectorAll('button').forEach(b => {
@@ -149,7 +157,7 @@ function mount(root) {
       });
       if (inspecting === view && dialog.open) modal(view);
       clearTimeout(timer);
-      if (watching && root.classList.contains('present')) timer = setTimeout(() => update(''), 2000);
+      if (watching && root.classList.contains('present')) timer = setTimeout(() => update('', 'GET', true), 2000);
       else if (watching) stopWatching();
     }
   }
@@ -160,7 +168,7 @@ function mount(root) {
   const controls = root.querySelector('.live-actions');
   const observe = button('Observe live', () => {
     if (watching) { stopWatching(); status.textContent = `Observation paused. Last snapshot: ${view.data?.sampledAt ?? 'none'}.`; }
-    else { watching = true; baseline = null; observe.textContent = 'Pause observation'; update(''); }
+    else { watching = true; observe.textContent = 'Pause observation'; update(''); }
   });
   controls.append(
     button('Run solution', () => update(`solutions/${config.solution}/run`, 'POST')),
@@ -188,7 +196,7 @@ function mount(root) {
   }).observe(root, { attributes: true, attributeFilter: ['class'] });
   window.addEventListener('workshop-stream-started', () => {
     if (root.classList.contains('present')) {
-      watching = true; baseline = null; observe.textContent = 'Pause observation'; update('');
+      watching = true; observe.textContent = 'Pause observation'; update('');
     }
   });
   window.addEventListener('pagehide', stopWatching);

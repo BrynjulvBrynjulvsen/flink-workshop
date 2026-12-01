@@ -1,6 +1,6 @@
 name: flink-workshop
 x-flink: &flink
-  image: flink-workshop-runtime:1.20.3
+  image: flink-workshop-runtime:2.3.0
   build: ./docker/flink
   environment:
     FLINK_PROPERTIES: |
@@ -53,7 +53,7 @@ services:
       - ./scripts/init-topics.sh:/init-topics.sh:ro
     entrypoint: [bash, /init-topics.sh]
   checkpoint-permissions:
-    image: flink-workshop-runtime:1.20.3
+    image: flink-workshop-runtime:2.3.0
     build: ./docker/flink
     user: root
     entrypoint: [sh, -c, 'chown flink:flink /opt/flink/checkpoints']

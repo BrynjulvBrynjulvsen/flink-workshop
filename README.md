@@ -1,7 +1,7 @@
 # Flink workshop
 
 A three-hour, SQL-first practice session for developers who know Kafka and basic SQL.
-All exercises run on a **standalone local Flink cluster** in Docker: SQL Client submits
+All exercises run on a **standalone local Flink 2.3.0 cluster** in Docker: SQL Client submits
 to the JobManager, and TaskManager processes execute the jobs. No host JVM, embedded
 MiniCluster, cloud account, or other workshop runtime is required.
 
@@ -13,11 +13,13 @@ MiniCluster, cloud account, or other workshop runtime is required.
 4. Presenters use [the runbook](docs/PRESENTER.md), including predictions and expected results.
 
 The optional [AI stretch exercise](docs/AI-STRETCH.md) streams shuffled synthetic
-customer comments through real Flink and local Ollama, then uses SQL to deliver
+customer comments through SQL `ML_PREDICT` and local Ollama, then validates and routes them to deliver
 useful feedback while retaining the original inappropriate-language flag. The
 [AI deck checkpoint](http://localhost:18088/#/ai-demo) shows actual model mistakes,
 expected labels, rewrites and SQL output. It requires the included Gemma 3 Modelfile
-and local Ollama, separately from the core three-hour workshop.
+and local Ollama, separately from the core three-hour workshop. The Java Async I/O
+implementation remains selectable for comparison. See [upgrade notes](docs/UPGRADE.md)
+when moving an existing 1.20 workshop.
 
 ```sh
 ./scripts/up.sh

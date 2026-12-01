@@ -11,7 +11,12 @@ class Handler(BaseHTTPRequestHandler):
         result={'reason':'Fixture response','relevant':True,'inappropriate':False,'category':'other','sanitized_text':comment}
         if comment=='TEST invalid response':
             result={'unexpected':'field'}
-        data=json.dumps({'done':True,'done_reason':'stop','message':{'content':json.dumps(result)}}).encode()
+        if self.path == '/v1/chat/completions':
+            reply={'id':'test-completion','object':'chat.completion','created':1,'model':'test-http-double',
+                   'choices':[{'index':0,'finish_reason':'stop','message':{'role':'assistant','content':json.dumps(result)}}]}
+        else:
+            reply={'done':True,'done_reason':'stop','message':{'content':json.dumps(result)}}
+        data=json.dumps(reply).encode()
         self.send_response(200); self.send_header('Content-Type','application/json'); self.send_header('Content-Length',str(len(data))); self.end_headers(); self.wfile.write(data)
 
 HTTPServer(('0.0.0.0',11434),Handler).serve_forever()

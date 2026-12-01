@@ -76,4 +76,4 @@ class TopicReader:
 
 READERS = {topic: TopicReader(topic) for topic in ('orders', 'paid-orders', 'revenue-windows', 'region-totals')}
 READERS.update({topic: TopicReader(topic, materialize=False) for topic in
-                ('customer-comments', 'enriched-comments', 'feedback-decisions')})
+                ('customer-comments', 'enriched-comments', 'feedback-decisions', 'feedback-predictions')})

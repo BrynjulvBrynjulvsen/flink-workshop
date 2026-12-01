@@ -127,3 +127,48 @@ button:focus-visible, summary:focus-visible { outline:3px solid #df5712; outline
 .reveal .ai-architecture-explanation pre { font-size:18px; line-height:1.4; padding:14px 18px; margin:12px 0; }
 .ai-architecture-callout { border-left:3px solid #0142fe; padding-left:14px; }
 .reveal .ai-architecture-launch { font-size:16px; line-height:1.35; border-top:1px solid #bbc7d2; padding-top:14px; margin:18px 0 0; }
+
+.ai-bottom select { font:14px Arial,sans-serif; padding:6px; }
+
+/* Teaching diagrams use the existing palette and editable, labelled SVG. */
+.reveal .visual-slide h2 { font-size:50px; margin-bottom:24px; }
+.reveal .visual-slide .intro { margin:18px 0 12px; font-size:27px; }
+.concept-figure { margin:24px 0; }
+.concept-figure svg { display:block; width:100%; height:auto; font-family:Arial,sans-serif; }
+.reveal .takeaway { font-size:27px; line-height:1.4; margin-top:24px; max-width:1150px; }
+.reveal .visual-slide .footnote { font-size:20px; line-height:1.4; margin-top:20px; }
+.teaching-columns { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:54px; margin-top:32px; }
+.teaching-columns > div { min-width:0; }
+.reveal .teaching-columns h3 { font-size:27px; margin:0 0 22px; }
+.reveal .teaching-columns p { font-size:25px; line-height:1.45; margin:18px 0 0; }
+.reveal .teaching-columns pre { font-size:21px; line-height:1.5; padding:22px; margin:18px 0; }
+.reveal .teaching-columns table { font-size:25px; }
+.reveal .teaching-columns .endpoint { font:21px/1.5 ui-monospace,monospace; overflow-wrap:anywhere; color:#0142fe; }
+.reveal .short-code { font-size:24px; padding:18px 22px; }
+.lesson-steps { display:grid; grid-template-columns:repeat(3,1fr); gap:48px; margin:40px 0; }
+.lesson-steps > div { border-top:2px solid #909da9; padding-top:22px; }
+.lesson-steps span { color:#0142fe; font-size:36px; display:block; margin-bottom:15px; }
+.reveal .lesson-steps h3 { font-size:30px; }
+.reveal .lesson-steps p { font-size:25px; }
+.mode-note { display:grid; grid-template-columns:240px 1fr; gap:15px 24px; border-top:1px solid #bbc7d2; margin-top:28px; padding-top:22px; font-size:22px; line-height:1.4; }
+.reveal .customer-quote { font-size:38px; line-height:1.4; border-left:4px solid #0142fe; margin:36px 0; padding-left:30px; max-width:1100px; }
+.reveal .customer-quote.compact { font-size:32px; margin:24px 0; }
+.judgment-pair { display:grid; grid-template-columns:1fr 1fr; gap:50px; margin:38px 0; }
+.judgment-pair span,.rewrite-example > span { display:block; font-size:20px; color:#0142fe; margin-bottom:12px; }
+.judgment-pair strong { font-size:30px; font-weight:normal; }
+.rewrite-example { background:#d9dccf; padding:22px 26px; margin-top:24px; }
+.reveal .rewrite-example p { font-size:29px; margin:0; }
+.reveal .teaching-columns .rewrite-example p { font-size:25px; }
+.reveal .decision-matrix { margin:35px 0; table-layout:fixed; }
+.reveal .decision-matrix th { width:25%; font-size:23px; text-transform:none; letter-spacing:0; }
+.reveal .decision-matrix thead th:not(:first-child) { width:37.5%; }
+.reveal .decision-matrix td { padding:26px 20px; vertical-align:top; }
+.decision-matrix td:nth-child(2) { background:#d9dccf; }
+.decision-matrix strong { display:block; font-size:27px; font-weight:normal; }
+.decision-matrix td span { display:block; font-size:22px; line-height:1.4; margin-top:14px; }
+.vertical-flow { text-align:center; }
+.reveal .vertical-flow p { border-top:2px solid #0142fe; background:#e1e8f0; padding:16px; margin:0; }
+.vertical-flow > span { display:block; font-size:26px; color:#0142fe; margin:10px 0; }
+.window-code { grid-template-columns:1.3fr 1fr; }
+.reveal .sql-annotations h3 { color:#0142fe; font-size:25px; margin:18px 0 8px; }
+.reveal .sql-annotations p { font-size:23px; margin:0 0 25px; }

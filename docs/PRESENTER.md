@@ -9,6 +9,32 @@ Press arrows to navigate, Esc for overview and F for fullscreen. Speaker notes l
 in `aside.notes` in the HTML. This small vendored Reveal build has no speaker-notes
 plugin, so use this runbook for presenting rather than relying on the S key.
 
+## Visual walkthrough for Flink newcomers
+
+The 48-slide deck includes short visual explanations and the optional AI extension.
+Keep the same three-hour agenda and protect exercise time. Use each diagram to trace
+one record rather than reading every label aloud. The review notes and rationale are
+in [SLIDE-REVIEW.md](SLIDE-REVIEW.md).
+
+- Before setup: `what-is-flink`, `why-state`, `roles` and `execution` connect a familiar
+  Kafka log to a running job, per-key state, worker processes and shared slots.
+  The slot allocation is illustrative; use the cluster snapshot for actual occupancy.
+- Before the first query: `demo-controls`, `source` and `sql-lifecycle` distinguish
+  publishing, processing and observing. CREATE TABLE registers metadata; INSERT starts
+  continuous processing. Keep staged and continuous input modes separate.
+- Before windows: trace o-3 and o-4 on `time`, then place them in `window-buckets`.
+  On `watermark`, point to :03 progress and :10 window end. Ask for predictions.
+  After the live demo, `window-progress` explains the :20 marker and :15 watermark.
+- Before totals: `updates` distinguishes update history from the current row.
+  `totals-sql` connects the grouping key to the output key. The message sequence is
+  illustrative; actual sink buffering or replay can change physical output counts.
+- Before recovery: `checkpoint` shows a saved total and next source offset together.
+  Ask what would go wrong if only one were restored. Its offsets are illustrative,
+  while the next live checkpoint inspects actual recovery evidence.
+
+The core explanation additions fit within their existing agenda blocks. The AI
+extension remains optional; the Java comparison can be skipped for a SQL-first group.
+
 ## A continuous stream for live demos
 
 Use continuous production when explaining what a streaming query does over time.
@@ -69,10 +95,11 @@ change watermark timing. The API refuses duplicate active solutions, repeated fi
 IDs, late input before two window outputs, and recovery input before checkpoint restoration.
 
 Observation polls only after **Observe live** and stops when leaving a checkpoint,
-opening the SQL inspector, or on an error. The inspector stays still while you read it. Use **Refresh** for a single sample. A blue output pulse means the sampled
-Kafka output count increased; it is not a measured throughput animation. Initial
-snapshots and reconnects establish a baseline without replaying pulses. Error messages
-retain and label previous results stale. Navigation never submits SQL or produces data.
+opening the SQL inspector, or on an error. The inspector stays still while you read
+it. Use **Refresh** for a single sample. Background polls keep controls and unchanged
+rows stable; counts update without a flash animation. Explicit actions still show
+loading feedback. Error messages retain and label previous results stale. Navigation
+never submits SQL or produces data.
 
 Deck jobs use names `workshop-demo-filter`, `workshop-demo-windows` and
 `workshop-demo-totals`; only the pipeline name differs from terminal solution execution.
@@ -173,7 +200,7 @@ to timestamp, key, state retention, output semantics and operational ownership.
 
 ## Optional AI stretch
 
-Open `#/ai-intro`, predict the two independent flags, then use `#/ai-architecture`
+Open `#/ai-intro`, predict the two independent flags, then use `#/ai-sql-architecture`
 to explain the implementation before moving to `#/ai-demo`.
 Check model, warm up if needed, run inference and SQL, then start the 12-case sample
 at one comment every five seconds. The same source can loop over all 60 comments.
@@ -187,17 +214,36 @@ text is preserved deterministically. The inspector includes exact Java, SQL,
 Modelfile, schema, raw responses, attempt identity and checkpoint metadata.
 
 Source and inference rates can differ. Pause input and let the jobs drain, then
-compare outcomes; record counts can include repeats after replay/recovery. Two slots
-are used (one inference, one SQL). The source persists across navigation and closing
-the deck. End by pausing comments and stopping both jobs. See AI-STRETCH.md for
+compare outcomes; record counts can include repeats after replay/recovery. SQL mode
+uses three slots (predict, validate, route); Java mode uses two. The source persists across navigation and closing
+the deck. End by pausing comments and stopping inference and routing. See AI-STRETCH.md for
 terminal controls, model changes, connectivity and the limits of the measurements.
 
-### AI architecture walkthrough
+### SQL architecture walkthrough
 
-Between the example and live demo, `#/ai-architecture` follows one comment across
-the two Flink jobs. Point to `FeedbackJob.Inference.asyncInvoke()` as the location
+`#/ai-policy` separates useful content from inappropriate language. Then
+`#/ai-sql-architecture` traces the three jobs and their Kafka boundaries.
+`#/ai-model-wiring` follows the Modelfile into model creation and the explicit SQL
+prompt. `#/ai-sql-call` isolates CREATE MODEL configuration and ML_PREDICT.
+Inspect the rendered model SQL and its explicit Ollama endpoint.
+The prompt is copied from the Modelfile, because the provider supplies its own system
+message. The provider uses JSON object mode; SQL validates fields without correcting
+wrong labels. HTTP failures produce a FAILED job, visible in the inspector; they do
+not produce an individual error row. Fix the service before explicitly resubmitting.
+Changing validation alone can replay predictions without another model call.
+
+### Java architecture comparison
+
+The optional `#/ai-architecture` follows one comment across the two Flink jobs.
+Point to `FeedbackJob.Inference.asyncInvoke()` as the location
 of the Ollama HTTP call. The Modelfile creates the named model and its instructions;
 the request supplies the comment and response schema. `04-feedback-tables.sql`
 maps Kafka topics to SQL tables, while the solution's `INSERT` starts the routing
-job. Ask which file would change model interpretation versus routing. On the next
-slide, open **Inspect pipeline** to connect the diagram to the actual source files.
+job. Ask which file would change model interpretation versus routing.
+
+`#/ai-backpressure` shows the two-call concurrency limit and waiting input. Explain
+that the queue is illustrative, not a live lag metric. `#/ai-read-results` uses the
+observed sarcasm example: correct flags, an unnecessary rewrite, and SQL preserving
+the original. This is a model-policy disagreement rather than a validation failure.
+On `#/ai-demo`, open **Inspect pipeline** to connect these diagrams to actual files
+and inspect the current model output. Do not promise the same mistakes on every run.

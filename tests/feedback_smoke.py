@@ -52,8 +52,8 @@ assert not initial['source']['running']
 identity=api('feedback/model')
 print('Real model:',identity,flush=True)
 try:
-    job=api('feedback/run','POST')['jobId']
-    api('feedback/run','POST',expected=409)
+    job=api('feedback/run-java','POST')['jobId']
+    api('feedback/run-java','POST',expected=409)
     api('solutions/feedback/run','POST')
     source=api('feedback/source/start','POST',{'rate':1,'mode':'once','seed':42,'size':12})
     same=api('feedback/source/start','POST',{'rate':1,'mode':'once','seed':42,'size':12})

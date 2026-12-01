@@ -12,6 +12,7 @@ from observation import READERS
 from seeder import SEEDER
 from comments import COMMENTS
 from feedback import Feedback, model_check, warm
+from sql_inference import statements, run as run_ml
 
 ROOT = Path('/workspace')
 SOLUTIONS = {'filter': ('01-filter.sql', 'paid-orders'),
@@ -31,7 +32,7 @@ def http(path, method='GET', body=None, gateway=False):
             content = response.read()
             return json.loads(content) if content else {}
     except HTTPError as error:
-        raise RuntimeError(error.read().decode()[:2000]) from error
+        raise RuntimeError(error.read().decode()[-5000:]) from error
 
 
 def wait_for(fn, seconds=90):
@@ -88,14 +89,13 @@ def run(solution):
     try:
         # These trusted repository files contain simple SQL, with no semicolons in strings.
         setup = (ROOT / ('sql/04-feedback-tables.sql' if solution == 'feedback' else 'sql/00-tables.sql')).read_text()
-        setup = re.sub(r'--[^\n]*', '', setup)
-        for sql in setup.split(';'):
+        for sql in statements(setup):
             if sql.strip():
                 statement(session, sql)
         statement(session, "SET 'pipeline.name' = 'workshop-demo-" + solution + "'")
         sql = (ROOT / 'sql/solutions' / SOLUTIONS[solution][0]).read_text()
         value = None
-        for part in sql.split(';'):
+        for part in statements(sql):
             if not part.strip():
                 continue
             if re.match(r"\s*SET\s+'pipeline.name'", part, re.I):
@@ -220,6 +220,8 @@ class Handler(BaseHTTPRequestHandler):
         try:
             parts = self.path.strip('/').split('/')
             if parts == ['feedback', 'run']:
+                return self.respond(200, run_ml(AI, statement))
+            if parts == ['feedback', 'run-java']:
                 return self.respond(200, AI.run())
             if parts == ['feedback', 'stop']:
                 return self.respond(200, AI.stop())
