@@ -58,12 +58,12 @@ for (const viewport of [{ width: 1440, height: 960 }, { width: 1280, height: 800
     });
     await page.goto('/');
     await expect(page.locator('.reveal')).toHaveClass(/ready/);
-    const ids = await page.locator('.slides > section').evaluateAll(sections => sections.map(s => s.id));
-    expect(ids).toHaveLength(48);
+    const ids = await page.locator('.slides section[id]').evaluateAll(sections => sections.map(s => s.id));
+    expect(ids).toHaveLength(56);
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) {
       await page.goto('/#/' + id);
-      const section = page.locator('.slides > section.present');
+      const section = page.locator('.slides section.present:not(.stack)');
       await expect(section).toHaveAttribute('id', id);
       await page.waitForTimeout(700);
       const overflow = await section.evaluate(el => {
@@ -93,3 +93,21 @@ for (const viewport of [{ width: 1440, height: 960 }, { width: 1280, height: 800
     expect(mutations).toEqual([]);
   });
 }
+
+test('vertical details preserve links and horizontal workshop navigation', async ({ page }) => {
+  const mutations = [];
+  page.on('request', r => { if (r.url().includes('/api/') && r.method() !== 'GET') mutations.push(r.url()); });
+  await page.goto('/#/checkpoint');
+  await expect(page.locator('#checkpoint')).toHaveClass(/present/);
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#checkpoint-barriers')).toHaveClass(/present/);
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#streams-state')).toHaveClass(/present/);
+  await page.getByRole('link', { name: '↑ Back to topic', exact: true }).filter({visible:true}).click();
+  await expect(page.locator('#checkpoint')).toHaveClass(/present/);
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#recovery-scope')).toHaveClass(/present/);
+  await page.goto('/#/ai-model-wiring');
+  await expect(page.locator('#ai-model-wiring')).toHaveClass(/present/);
+  expect(mutations).toEqual([]);
+});

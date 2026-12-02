@@ -172,3 +172,14 @@ button:focus-visible, summary:focus-visible { outline:3px solid #df5712; outline
 .window-code { grid-template-columns:1.3fr 1fr; }
 .reveal .sql-annotations h3 { color:#0142fe; font-size:25px; margin:18px 0 8px; }
 .reveal .sql-annotations p { font-size:23px; margin:0 0 25px; }
+
+/* State/recovery comparisons keep parallel explanations at presentation size. */
+.reveal .state-comparison { table-layout:fixed; margin:30px 0; font-size:25px; }
+.reveal .state-comparison th { font-size:23px; text-transform:none; letter-spacing:0; }
+.reveal .state-comparison th:first-child { width:24%; }
+.reveal .state-comparison td { width:38%; padding:22px 18px; vertical-align:top; }
+.reveal .state-comparison small { display:block; font-size:19px; line-height:1.4; margin-top:9px; }
+.reveal .recovery-scope p { margin:25px 0; }
+
+.reveal .support-cue { font-size:16px; line-height:1.35; margin-top:14px; color:#0142fe; }
+.reveal .support-cue a { color:inherit; text-decoration:underline; }

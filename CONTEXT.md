@@ -461,3 +461,101 @@ reported Flink 2.3.0, one TaskManager, four total slots and zero failed jobs. No
 runtime settings, jobs or data were changed, and no new smoke/browser run was
 needed for this read-only investigation. The preceding fresh-stack smoke remains
 the execution evidence. Leave the inherited JVM options intact for now.
+
+## Opening for junior developers, 2026-12-02
+
+The deck now has 52 slides. New revenue-question and consumer-loop diagrams bridge
+familiar Kafka consumers to a Flink job, using the existing Oslo orders worth 120,
+50 and 30. The definition now identifies Flink as a processing engine running as a
+cluster alongside Kafka and separates developer choices from runtime responsibilities.
+Continuous SQL appears on slide 8 with logical totals of 120, 170 and 200, followed
+by the moved SQL lifecycle explanation. These examples describe logical results,
+not live observations or a guaranteed count of physical sink records.
+
+The execution slide explains only source, filter and sink. The former operator/slot
+diagram is now a separate slots slide after the cluster snapshot. Notes explain
+parallelism, slot sharing and the difference from Kafka partitions and CPU cores.
+The outcome slide uses everyday language for time windows. README and the presenter
+runbook allocate 25 minutes to the introduction and 10 to the cluster tour, keeping
+exercise 1 at minute 35 and retaining the three-hour agenda. Review notes and
+technical-source verification are updated. Runtime SQL, fixtures, controls and
+vendored framework assets were unchanged, and every existing slide ID was retained.
+
+Validation: Compose configuration and git diff --check passed. Four Chrome browser
+checks passed, including all 52 slides at 1440x960 and 1280x800, accessible SVG labels,
+bounded/stale snapshot handling and zero API mutations during navigation. New and
+changed opening-slide captures were visually inspected, including the smaller size.
+The initial sandboxed browser launch failed before executing tests; the approved
+outside-sandbox rerun passed. Browser snapshot tests use fixtures and are distinct
+from the following execution evidence.
+
+The real smoke test passed on fresh isolated project
+flink-workshop-opening-check-20261202, using separate volumes and Flink port 18085.
+It verified actual TaskManager assignments, four paid outputs, windows waiting for
+event-time progress, the correct two window results, exclusion of late input,
+running totals including the late order, and restoration of checkpoint 3 after a
+worker restart. The same job continued to Oslo 1224 and was canceled by the test.
+Log: .local/slide-review/opening-runtime-smoke.log. The temporary containers, network
+and both test volumes were removed after the successful run. Existing workshop
+jobs, source settings and data were not changed by this validation.
+
+## State durability and Kafka Streams slides, 2026-12-02
+
+Added state-storage after why-state, and streams-state, checkpoint-barriers and
+recovery-scope around the recovery walkthrough. The deck now has 56 slides. Working
+state and checkpoint storage have separate roles; SQL aggregation creates managed
+state, and recovery uses completed snapshots plus source positions. The barrier
+diagram depicts an illustrative aligned checkpoint in Flink's internal dataflow.
+The comparison covers typical Kafka Streams stores/changelogs and Flink coordinated
+checkpoints, with logging and checkpointing qualifications. Notes cover standby
+tasks, backend variations, and the distinction from exactly-once external effects.
+
+The local-versus-production slide explicitly limits the demonstration to restarting
+a TaskManager while the JobManager, Kafka and shared Docker volume survive. Durable
+checkpoint storage outside the failed host, coordinator failover with persistent
+metadata, retained input and replacement capacity are production design requirements,
+not capabilities verified by this workshop. No runtime configuration or SQL changed.
+Presenter guidance budgets about one minute early and four in the existing recovery
+block; the three-hour agenda remains intact. Sources and review notes are updated.
+
+Compose validation and git diff --check passed. Four fixture browser checks passed,
+covering all 56 slides at 1440x960 and 1280x800, SVG labels, navigation without API
+mutations and snapshot handling. The four new slides were visually inspected. Both
+full-deck layout checks passed again after minor label shortening and acronym
+clarification, and the final comparison/scope captures were inspected at both sizes.
+
+The real smoke passed on fresh project flink-workshop-state-check-20261202 with
+separate Kafka/checkpoint volumes and port 18085. It verified TaskManager execution,
+filtering, window progress and late-data behavior, running totals, restoration of
+checkpoint 2 by the same job after worker restart, and continued Oslo total 1224.
+The test canceled its jobs. Log: .local/slide-review/state-runtime-smoke.log.
+The disposable stack, network and both test volumes were removed after validation.
+Existing workshop jobs, data and source settings were preserved.
+
+## Vertical supporting slides, 2026-12-02
+
+Reorganized the 56 content slides into 41 horizontal stops with eight vertical
+stacks. Fifteen supporting slides now sit under their topic anchors. All existing
+content IDs and named URLs are retained. Predictions, runnable demos, exercises,
+time/watermark fundamentals and local recovery limits remain horizontal. Linked
+Explore and Back to topic cues expose the branches; numbering uses h.v. Default
+Reveal navigation makes arrows directional while Space traverses all content.
+The presenter runbook documents the route. Vendored assets and runtime code are
+unchanged. Leaf-slide layout tests now include nested sections.
+
+Eight browser checks passed covering snapshot behavior, quiet observation and all
+56 named slide links/layouts at 1440x960 and 1280x800, with no navigation mutations.
+Focused tests cover vertical detail links, returning to the anchor, continuing
+horizontally, direct nested URLs and stopping observation on vertical departure.
+An initial focused test used an ambiguous heading selector; it was corrected to
+scope the heading to the actual demo slide. Representative nested demo and recovery
+captures were visually inspected. Compose validation and git diff --check passed.
+
+The fresh flink-workshop-vertical-check stack used newly created Kafka/checkpoint
+volumes and port 18085. The real smoke verified actual TaskManager execution,
+filtering, window timing and late input, totals and restoration of checkpoint 2.
+The recovered job continued to Oslo 1224. Log: .local/slide-review/vertical-smoke.log.
+Both focused vertical-navigation checks passed after also marking the inactive-slide
+button assertion includeHidden. Observation stops on vertical departure and does not
+resume on return. The disposable test containers, network and both volumes were
+removed. Main workshop jobs, data and source settings were preserved.

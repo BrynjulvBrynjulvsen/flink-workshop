@@ -35,8 +35,8 @@ job running. Cancel it with `./scripts/cancel.sh JOB_ID` before submitting a rep
 
 | Minutes | Activity | Result |
 | --- | --- | --- |
-| 0–20 | What Flink is, use cases and tradeoffs | Choose when stateful stream processing fits |
-| 20–35 | Cluster tour and setup check | Find the TaskManager and slots |
+| 0–25 | From Kafka consumers to Flink jobs and continuous SQL | Explain stateful processing and choose when it fits |
+| 25–35 | Cluster tour and setup check | Find the TaskManager and slots |
 | 35–60 | Filter demo and exercise 1 | Publish paid orders to Kafka |
 | 60–90 | Event time demo and exercise 2 | Calculate revenue in ten-second windows |
 | 90–100 | Break | |

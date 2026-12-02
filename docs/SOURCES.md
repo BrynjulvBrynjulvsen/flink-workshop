@@ -4,6 +4,19 @@ The workshop uses a pinned Flink 2.3 baseline. These primary references support 
 concept explanations and connector choices. Checked 2026-11-30. Examples, datasets,
 expected totals and timings are original workshop material.
 
+Runtime architecture and dynamic-table references were rechecked on 2026-12-02 for
+the revised opening: consumer-to-job explanation, continuous query results, operator
+steps, and the separate slot/parallelism walkthrough. New totals use the existing
+Oslo fixture rows and are labelled as illustrative logical results in speaker notes.
+
+State/recovery additions checked 2026-12-02:
+
+- [State backends](https://nightlies.apache.org/flink/flink-docs-release-2.3/docs/ops/state/state_backends/): managed working state and backend choices, including heap, embedded RocksDB and remote ForSt.
+- [Checkpoint storage](https://nightlies.apache.org/flink/flink-docs-release-2.3/docs/ops/state/checkpoints/): recovery snapshots and corresponding stream positions.
+- [Stateful stream processing](https://nightlies.apache.org/flink/flink-docs-release-2.3/docs/concepts/stateful-stream-processing/): checkpoint barriers, consistent snapshots and restore/replay.
+- [JobManager high availability](https://nightlies.apache.org/flink/flink-docs-release-2.3/docs/deployment/ha/overview/): coordinator failover and persistent recovery metadata, beyond the local worker-restart demo.
+- [Kafka Streams architecture](https://kafka.apache.org/42/streams/architecture/): state stores, replicated changelogs, restoration and standby tasks. The comparison describes typical enabled fault-tolerance mechanisms, not identical implementations.
+
 - [Flink architecture](https://flink.apache.org/what-is-flink/architecture/): distributed computation over bounded and unbounded data.
 - [Runtime architecture](https://nightlies.apache.org/flink/flink-docs-release-2.3/docs/concepts/flink-architecture/): client, JobManager, TaskManager, operators and slot sharing.
 - [Dynamic tables](https://nightlies.apache.org/flink/flink-docs-release-2.3/docs/concepts/sql-table-concepts/dynamic_tables/): continuous queries and changing results.

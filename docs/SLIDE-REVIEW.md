@@ -2,7 +2,8 @@
 
 Reviewed 2026-11-30 from the perspective of a developer comfortable with Kafka and
 basic SQL, but new to Flink. The review covered all 37 original slides in the browser.
-The revised deck has 48 slides, including the optional AI extension.
+That revision produced 48 slides, including the optional AI extension. The follow-up
+below expands the opening for developers with less experience to 52 slides.
 
 ## Where the original explanation needed a bridge
 
@@ -46,3 +47,60 @@ explanations within the existing blocks, not extra lecture blocks. Let participa
 trace one event, then move to the corresponding demo. Keep the AI section outside
 the core three hours. The presenter runbook identifies the walkthrough and optional
 Java detail.
+
+## Junior-developer opening, 2026-12-02
+
+The earlier review made individual concepts more visual, but the opening still
+assumed that learners understood what sort of system Flink is. It reached slots
+and parallelism before establishing the relationship between a familiar consumer,
+a submitted job and a continuously running query.
+
+- Added `revenue-question`: the Oslo orders o-1, o-3 and o-4 lead to logical current
+  totals of 120, 170 and 200. This introduces the business question before machinery.
+- Added `consumer-loop`: familiar Kafka input/output surrounds a consumer with
+  remembered totals. Its restart question motivates the runtime responsibilities.
+- Clarified `what-is-flink`: a processing engine running alongside Kafka, with the
+  developer defining the computation and Flink scheduling work and managing state
+  and recovery. Speaker notes retain operational responsibilities and tradeoffs.
+- Added `continuous-sql` and moved `sql-lifecycle` into the opening. One query stays
+  active as its logical result changes. Table definitions, SELECT and INSERT have
+  distinct roles. The later `source` slide provides the concrete JSON/schema mapping.
+- Simplified `execution` to source, filter and sink. Moved its previous resource
+  allocation diagram to `slots`, immediately after the actual cluster snapshot.
+- Reworded the early window outcome in everyday language. Kept all existing demo
+  anchors and actions, and used editable SVGs with accessible titles/descriptions.
+
+Pacing is now 25 minutes for the introduction and 10 for the cluster tour. Exercises
+still start at minute 35, and the optional AI material remains outside the three hours.
+The new revenue diagrams illustrate the running-total query, not window finalization
+or a guaranteed sequence of physical Kafka messages.
+
+## State durability and Kafka Streams comparison, 2026-12-02
+
+The deck now has 56 slides. Added four focused explanations without changing the
+runtime or exercise behavior:
+
+- `state-storage`, after `why-state`, separates actively used managed state from
+  checkpoint storage. It introduces the recovery copy before discussing backends.
+- `streams-state`, in the recovery section, maps typical Kafka Streams state stores
+  and replicated changelogs to Flink managed state and coordinated checkpoints.
+  Logging/checkpointing qualifications and standby/restore details live in the notes.
+- `checkpoint-barriers` shows one checkpoint ID following the internal dataflow and
+  completion after the required acknowledgments. It precedes the existing concrete
+  restore-and-replay example. Notes distinguish aligned and unaligned checkpoints.
+- `recovery-scope`, before the live restart, compares our surviving Docker volume
+  and running JobManager with durable production storage, coordinator failover,
+  retained input and replacement capacity. Existing external-effects limits remain.
+
+The state diagram is a one-minute introduction; the recovery additions take about
+four minutes within the existing recovery block. No new operational guarantee is
+implied by either the diagrams or the workshop's worker-restart evidence.
+
+## Vertical supporting detail, 2026-12-02
+
+Grouped 15 supporting slides into eight vertical stacks, retaining all 56 named
+content slides and reducing the horizontal route to 41 stops. Added linked Explore
+and Back to topic cues. The main route retains predictions, live demos, exercises,
+event-time/watermark prerequisites and the local recovery scope. Reveal uses default
+navigation and horizontal.vertical numbering. Workshop-specific changes remain outside
+vendored assets. Layout checks now enumerate leaf slides, including nested ones.

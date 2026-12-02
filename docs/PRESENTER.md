@@ -11,29 +11,67 @@ plugin, so use this runbook for presenting rather than relying on the S key.
 
 ## Visual walkthrough for Flink newcomers
 
-The 48-slide deck includes short visual explanations and the optional AI extension.
+The 56-slide deck includes short visual explanations and the optional AI extension.
 Keep the same three-hour agenda and protect exercise time. Use each diagram to trace
 one record rather than reading every label aloud. The review notes and rationale are
 in [SLIDE-REVIEW.md](SLIDE-REVIEW.md).
 
-- Before setup: `what-is-flink`, `why-state`, `roles` and `execution` connect a familiar
-  Kafka log to a running job, per-key state, worker processes and shared slots.
-  The slot allocation is illustrative; use the cluster snapshot for actual occupancy.
-- Before the first query: `demo-controls`, `source` and `sql-lifecycle` distinguish
-  publishing, processing and observing. CREATE TABLE registers metadata; INSERT starts
-  continuous processing. Keep staged and continuous input modes separate.
+- Opening, 0–25 minutes: start with `revenue-question` and the Oslo orders worth
+  120, 50 and 30. Ask how a consumer would keep the total current. `consumer-loop`
+  connects that familiar code to remembered totals, then asks what survives a restart.
+  `what-is-flink` replaces the consumer with a submitted job and introduces Flink's
+  responsibility for executing work, state and recovery. The team still chooses
+  processing rules and settings and owns operations. Avoid implying that every
+  consumer needs Flink.
+- `why-state` introduces separate values per region. Spend about a minute on
+  `state-storage`: the worker uses managed state while processing, and a completed
+  checkpoint saves a recovery copy with source positions. SQL aggregations create
+  that state automatically. Explain backend versus checkpoint storage as two roles,
+  saving backend choices and snapshot mechanics for questions. `continuous-sql` reuses the
+  Oslo sequence to show one query updating its logical result to 120, 170 and 200.
+  These are illustrative result states, not a live display or an exact Kafka message
+  count. `sql-lifecycle` explains definitions versus submission before the cluster
+  tour. SELECT can display results; INSERT publishes to the configured sink.
+- `execution` traces a paid and a cancelled order through source, filter and sink.
+  Explain only the processing steps here. Use cases and tradeoffs finish the opening.
+- Cluster tour, 25–35 minutes: `roles` locates submission and processing. Run the
+  setup check and take a `cluster-demo` snapshot, then use `slots` to interpret
+  worker capacity. Parallelism 1 gives one instance of each operator; default slot
+  sharing lets the filter job use one slot. Four configured slots do not automatically
+  create four copies. Slots are neither Kafka partitions nor dedicated CPU cores.
+  The diagram is illustrative; the snapshot shows actual occupancy.
+- Before the first query: `demo-controls` separates publishing, processing and
+  observing. `source` maps Kafka JSON to SQL columns and reconnects to the earlier
+  CREATE TABLE explanation. Keep staged and continuous input modes separate.
 - Before windows: trace o-3 and o-4 on `time`, then place them in `window-buckets`.
   On `watermark`, point to :03 progress and :10 window end. Ask for predictions.
   After the live demo, `window-progress` explains the :20 marker and :15 watermark.
 - Before totals: `updates` distinguishes update history from the current row.
   `totals-sql` connects the grouping key to the output key. The message sequence is
   illustrative; actual sink buffering or replay can change physical output counts.
-- Before recovery: `checkpoint` shows a saved total and next source offset together.
-  Ask what would go wrong if only one were restored. Its offsets are illustrative,
-  while the next live checkpoint inspects actual recovery evidence.
+- Before recovery: `streams-state` compares the familiar Kafka Streams state store
+  and changelog with Flink managed state and coordinated checkpoints. Read it as
+  typical mechanisms, not identical implementations. For a group new to Kafka Streams,
+  use this as a brief reference rather than introducing a second framework in depth.
+  `checkpoint-barriers` follows checkpoint #7 through source, aggregation and sink.
+  A barrier travels inside Flink, not as an application record in the Kafka topic.
+  Completion requires all necessary acknowledgments. Keep multi-input alignment and
+  unaligned checkpoints in questions rather than the main walkthrough.
+- `checkpoint` then shows a saved total and next source offset together. Ask what
+  would go wrong if only one were restored. Its offsets are illustrative, while the
+  live checkpoint inspects actual recovery evidence. On `recovery-scope`, explicitly
+  distinguish our surviving shared Docker volume and running coordinator from
+  production durable storage, JobManager HA metadata/failover, retained input and
+  replacement workers. A configured five-second interval does not guarantee a
+  completed checkpoint every five seconds. A sink acknowledgment does not establish
+  exactly-once HTTP calls, model invocations or other external effects.
 
-The core explanation additions fit within their existing agenda blocks. The AI
+The opening gets five more minutes and the cluster tour takes ten, preserving the
+first exercise's start at minute 35 and the full three-hour agenda. The AI
 extension remains optional; the Java comparison can be skipped for a SQL-first group.
+Budget roughly four minutes of the 150–170 recovery block for the comparison,
+checkpoint mechanism and demo scope. Preserve the restart exercise and use the
+existing recovery diagram as a quick prediction instead of repeating its explanation.
 
 ## A continuous stream for live demos
 
@@ -247,3 +285,23 @@ observed sarcasm example: correct flags, an unnecessary rewrite, and SQL preserv
 the original. This is a model-policy disagreement rather than a validation failure.
 On `#/ai-demo`, open **Inspect pipeline** to connect these diagrams to actual files
 and inspect the current model output. Do not promise the same mistakes on every run.
+
+## Horizontal route and supporting detail
+
+The deck retains 56 content slides, now arranged as 41 horizontal stops. Left/Right
+follows the main workshop. Down/Up explores supporting explanations. Space traverses
+all content, including vertical slides, so use arrow keys for the shorter route.
+Underlined “Explore” cues link to individual details; “Back to topic” returns to the
+anchor. Named URLs remain unchanged. Section numbering now uses horizontal.vertical.
+
+Vertical groups: Flink overview (consumer and operators), state (storage), continuous
+SQL (submission lifecycle), cluster snapshot (roles and slots), window demo (progress
+and expected results), upserts (grouping/output keys), recovery (barriers and Kafka
+Streams), and AI architecture (model wiring, API, Java alternative and backpressure).
+Predictions, exercises and live demos remain on the horizontal route. Event time,
+watermarks, and the local-versus-production recovery limits remain core material.
+
+For newcomers, visit the short explanatory branches. For experienced participants,
+use them for questions. Leaving a demo in either direction pauses observation;
+returning requires an explicit observation action. Navigation never starts jobs or
+produces events. The source producer and running jobs retain their independent lives.

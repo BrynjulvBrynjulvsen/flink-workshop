@@ -88,3 +88,28 @@ test('source status polling keeps controls enabled and cannot overwrite a newer 
   await page.waitForTimeout(150);
   await expect(page.locator('[data-seed-status]')).toContainText('0 acknowledged');
 });
+
+test('leaving a nested window demo vertically pauses observation',async({page})=>{
+  let reads=0,mutations=0;
+  await page.route('**/api/demo/**',route=>{
+    if(route.request().method()!=='GET') mutations++;
+    if(route.request().url().includes('/seed/')) return route.fulfill({json:source});
+    reads++;
+    return route.fulfill({json:orders});
+  });
+  await page.goto('/#/window-demo');
+  const slide=page.locator('#window-demo');
+  await slide.getByRole('button',{name:'Observe live',exact:true}).click();
+  await expect(slide.locator('.live-status')).toContainText('sample');
+  await slide.locator('h2').click();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#window-progress')).toHaveClass(/present/);
+  await expect(slide.getByRole('button',{name:'Observe live',exact:true,includeHidden:true})).toHaveCount(1);
+  const stopped=reads;
+  await page.waitForTimeout(2300);
+  expect(reads).toBe(stopped);
+  await page.keyboard.press('ArrowUp');
+  await expect(slide).toHaveClass(/present/);
+  await expect(slide.getByRole('button',{name:'Observe live',exact:true})).toBeVisible();
+  expect(mutations).toBe(0);
+});

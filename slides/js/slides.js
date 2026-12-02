@@ -44,7 +44,7 @@ button.addEventListener('click', async () => {
     status.dataset.state = 'error';
   } finally { button.disabled = false; }
 });
-try { await initializeDeck({ slideNumber: 'c/t' }); }
+try { await initializeDeck({ slideNumber: 'h.v', navigationMode: 'default' }); }
 catch (error) {
   status.textContent = `Slide framework failed to load: ${error.message}`;
   document.querySelector('.reveal').style.overflow = 'auto';
